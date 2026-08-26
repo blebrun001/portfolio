@@ -1063,39 +1063,22 @@ body:has(> main.detail-main) {
   align-items: start;
 }
 
-.category-gallery-stack {
-  display: grid;
+/* Justified galleries are laid out by script from the images' natural ratios.
+   Every completed desktop row has a shared height, so there are no gaps below
+   shorter artwork while the artwork itself remains uncropped. */
+.category-gallery.is-justified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--grid-gap);
 }
 
-.category-gallery-single,
-.category-gallery-wide {
-  grid-column: 1 / -1;
-}
-
-.category-gallery > figure:only-child {
-  grid-column: 1 / -1;
-}
-
-/* In a two-column gallery, let an unpaired final image use the full row. */
-.category-gallery > figure:nth-child(odd):last-child {
-  grid-column: 1 / -1;
-}
-
-.category-gallery-photography {
-  grid-template-columns: minmax(0, 2.243fr) minmax(0, 1fr);
-}
-
-.category-gallery-geospatial-pair {
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 0.707fr);
-}
-
-.category-gallery-brand-pair {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.484fr);
-}
-
-.category-gallery-panoramic {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 4.27fr);
+.category-gallery.is-justified > figure {
+  /* Keep a complete two-column row while lazy-loaded images are still waiting
+     for their natural dimensions. The script replaces this fallback as soon
+     as every image in the gallery has loaded. */
+  flex: 0 0 var(--justified-width, calc((100% - var(--grid-gap)) / 2));
+  width: var(--justified-width, calc((100% - var(--grid-gap)) / 2));
 }
 
 .category-gallery figure {
@@ -1226,11 +1209,7 @@ body:has(> main.detail-main) {
     padding-top: 4px;
   }
 
-  .category-gallery,
-  .category-gallery-photography,
-  .category-gallery-geospatial-pair,
-  .category-gallery-brand-pair,
-  .category-gallery-panoramic {
+  .category-gallery {
     grid-template-columns: minmax(0, 1fr);
   }
 

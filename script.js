@@ -474,8 +474,82 @@ function setupImageLightbox() {
   });
 }
 
+function setupJustifiedGalleries() {
+  const mobileQuery = window.matchMedia("(max-width: 640px)");
+  const galleries = Array.from(document.querySelectorAll(".category-gallery")).filter((gallery) => gallery.children.length > 1);
+
+  const layoutGallery = (gallery) => {
+    const figures = Array.from(gallery.children);
+
+    if (mobileQuery.matches) {
+      gallery.classList.remove("is-justified");
+      figures.forEach((figure) => figure.style.removeProperty("--justified-width"));
+      return;
+    }
+
+    const gap = Number.parseFloat(getComputedStyle(gallery).gap) || 0;
+    const availableWidth = gallery.clientWidth;
+    const targetRowHeight = Math.min(420, Math.max(260, availableWidth * 0.3));
+    const items = figures.map((figure) => {
+      const image = figure.querySelector("img");
+      return { figure, ratio: image.naturalWidth / image.naturalHeight };
+    });
+
+    if (!availableWidth || items.some((item) => !Number.isFinite(item.ratio))) return;
+
+    gallery.classList.add("is-justified");
+
+    let row = [];
+    let rowRatio = 0;
+
+    const setRow = (rowItems, isLastRow) => {
+      const rowGap = gap * (rowItems.length - 1);
+      const rowHeight = isLastRow && rowItems.length === 1
+        ? (availableWidth - rowGap) / rowItems[0].ratio
+        : (availableWidth - rowGap) / rowItems.reduce((sum, item) => sum + item.ratio, 0);
+
+      rowItems.forEach((item) => {
+        item.figure.style.setProperty("--justified-width", `${Math.max(1, item.ratio * rowHeight)}px`);
+      });
+    };
+
+    items.forEach((item, index) => {
+      row.push(item);
+      rowRatio += item.ratio;
+      const rowHeight = (availableWidth - gap * (row.length - 1)) / rowRatio;
+      const isLastItem = index === items.length - 1;
+
+      if (row.length === 3 || rowHeight <= targetRowHeight || isLastItem) {
+        setRow(row, isLastItem);
+        row = [];
+        rowRatio = 0;
+      }
+    });
+  };
+
+  const layoutAll = () => galleries.forEach(layoutGallery);
+  const waitForImages = (gallery) => {
+    const images = Array.from(gallery.querySelectorAll("img"));
+    images.forEach((image) => {
+      if (!image.complete || !image.naturalWidth) image.addEventListener("load", () => layoutGallery(gallery), { once: true });
+    });
+  };
+
+  galleries.forEach(waitForImages);
+  window.addEventListener("resize", (() => {
+    let frame;
+    return () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(layoutAll);
+    };
+  })());
+  mobileQuery.addEventListener("change", layoutAll);
+  layoutAll();
+}
+
 setupLanguageSelector();
 setupMobileNavigation();
 observeReveal();
 setupContactForm();
 setupImageLightbox();
+setupJustifiedGalleries();

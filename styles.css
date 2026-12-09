@@ -286,6 +286,7 @@ main > .section:first-child {
 }
 
 .hero-media {
+  position: relative;
   grid-column: 1 / span 5;
   margin: 0;
   background: #fff;
@@ -295,6 +296,15 @@ main > .section:first-child {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.hero-media .bust-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 .hero-content {

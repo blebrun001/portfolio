@@ -11,7 +11,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="assets/brand/img-c383d57b9dda0b48.png" />
-    <link rel="stylesheet" href="styles.css?v=mobile-captions-3" />
+    <link rel="stylesheet" href="styles.css?v=bust-1" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -48,7 +48,8 @@
       <section class="hero section">
         <div class="grid-shell">
           <figure class="hero-media reveal">
-            <img src="assets/profile/web/img-edb5addb687ee57f.webp" alt="Portrait of Brice Lebrun outdoors" />
+            <img src="assets/profile/web/bust-poster.webp" width="500" height="587" alt="Pixelated 3D bust of Brice Lebrun" />
+            <canvas class="bust-view" aria-hidden="true" hidden></canvas>
           </figure>
           <div class="hero-content">
             <h1 class="hero-title reveal">Hi! I am Brice Lebrun</h1>
@@ -72,6 +73,7 @@
       </div>
     </footer>
 
+    <script type="module" src="bust.js"></script>
     <script src="script.js?v=header-contact"></script>
   </body>
 </html>

@@ -83,7 +83,8 @@ async function startPortrait() {
     frame = 0;
     const dt = previousFrame === undefined ? 0 : (now - previousFrame) / 1000;
     previousFrame = now;
-    transitionElapsed += dt;
+    // Spend 20% longer in the finer half of the pixelation range.
+    transitionElapsed += dt / (intensity < 0.5 ? 1.2 : 1);
     if (transitionElapsed >= transitionDuration) {
       startIntensity = target;
       target = Math.random();

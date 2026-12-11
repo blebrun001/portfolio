@@ -149,12 +149,10 @@
   function showPreview(slug) {
     clearTimeout(previewTimer);
     preview.dataset.slug = slug;
-    preview.replaceChildren(...(i18n.lang === 'en' ? (window.portfolioCategoryDescriptions[slug] || []) : [i18n.t('descriptions')[categories.findIndex(category => category[1] === slug)]]).filter(Boolean).map(text => {
-      const paragraph = document.createElement('p');
-      paragraph.textContent = text;
-      return paragraph;
-    }));
-    preview.hidden = !preview.children.length;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = window.portfolioCategoryDescriptions[i18n.lang][slug];
+    preview.replaceChildren(paragraph);
+    preview.hidden = false;
   }
   function requestPreview(toggle, slug) {
     clearTimeout(pendingPreviewTimer);
@@ -187,7 +185,7 @@
     document.addEventListener('languagechange', () => { label.textContent = i18n.t('labels')[categoryIndex]; if (opener === toggle) { updateDetails(); gallery.setAttribute('aria-label', `${label.textContent} — ${i18n.t('gallery')}`); showImage(); renderMobileGallery(); } if (!preview.hidden && preview.dataset.slug === slug) showPreview(slug); });
     function updateDetails() {
       details.querySelector('summary').textContent = label.textContent;
-      details.querySelector('p').textContent = i18n.t('descriptions')[categoryIndex];
+      details.querySelector('p').textContent = window.portfolioCategoryDescriptions[i18n.lang][slug];
     }
     toggle.append(label);
     toggle.setAttribute('aria-haspopup', 'dialog');
@@ -246,7 +244,7 @@
       link.href = '#' + section.id;
       section.setAttribute('aria-label', link.textContent);
       const intro = document.createElement('p');
-      intro.textContent = i18n.t('descriptions')[i];
+      intro.textContent = window.portfolioCategoryDescriptions[i18n.lang][slug];
       section.append(intro, ...images.filter(item => item.href.endsWith('/' + slug + '.html')).map(makeFigure));
       navigation.append(link);
       feed.append(section);

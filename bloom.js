@@ -101,7 +101,7 @@
   }, true);
   artwork.addEventListener('click', () => {
     // The existing bust handler ignores touch drags; activate only after a real click.
-    if (!artwork.classList.contains('is-reduced')) return;
+    if (mobile.matches || !artwork.classList.contains('is-reduced')) return;
     active = true;
     document.body.classList.add('bloom-active');
     document.querySelector('.portfolio-categories').hidden = true;
@@ -132,33 +132,17 @@
   hero.append(stage);
   const header = document.querySelector('.page > header');
   const list = document.querySelector('.portfolio-categories');
-  let bloomTimer;
-  function autoBloom() {
-    const x = stage.clientWidth * (.15 + Math.random() * .7);
-    const y = stage.clientHeight * ((Math.random() < .5 ? .08 : .74) + Math.random() * .17);
-    createBloom(x, y);
-    bloomTimer = setTimeout(autoBloom, 850 + Math.random() * 750);
-  }
   function syncScroll() {
     const reduced = scrollY > Math.min(64, innerHeight * .08);
     artwork.classList.toggle('is-reduced', reduced);
     const label = reduced ? window.portfolioI18n.t('reduced') : document.querySelector('#bust').alt;
     if (artwork.getAttribute('aria-label') !== label) artwork.setAttribute('aria-label', label);
-    const blooming = reduced && hero.getBoundingClientRect().bottom >= innerHeight &&
-      !document.hidden && !document.querySelector('dialog[open]');
-    if (blooming && !bloomTimer) autoBloom();
-    if (!blooming && bloomTimer) {
-      clearTimeout(bloomTimer);
-      bloomTimer = null;
-      blooms.slice().forEach(removeBloom);
-    }
   }
   function measureHeader() {
     main.style.setProperty('--header-height', header.offsetHeight + 'px');
     syncScroll();
   }
   const headerObserver = new ResizeObserver(measureHeader);
-  const dialogObserver = new MutationObserver(syncScroll);
   function syncLayout() {
     if (mobile.matches) {
       active = false;
@@ -166,27 +150,20 @@
       blooms.slice().forEach(removeBloom);
       list.hidden = true;
       artwork.before(hero);
-      stage.append(artwork, layer);
+      stage.append(artwork);
       artwork.disabled = true;
       headerObserver.observe(header);
-      document.querySelectorAll('dialog').forEach(dialog => dialogObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] }));
       window.addEventListener('scroll', syncScroll, { passive: true });
       window.addEventListener('resize', measureHeader);
-      document.addEventListener('visibilitychange', syncScroll);
       document.addEventListener('languagechange', syncScroll);
       measureHeader();
     } else if (hero.isConnected) {
       window.removeEventListener('scroll', syncScroll);
       window.removeEventListener('resize', measureHeader);
-      document.removeEventListener('visibilitychange', syncScroll);
       document.removeEventListener('languagechange', syncScroll);
       headerObserver.disconnect();
-      dialogObserver.disconnect();
-      clearTimeout(bloomTimer);
-      bloomTimer = null;
       blooms.slice().forEach(removeBloom);
       hero.replaceWith(artwork);
-      document.body.append(layer);
       artwork.disabled = false;
       artwork.classList.remove('is-reduced');
       artwork.setAttribute('aria-label', window.portfolioI18n.t('reduce'));

@@ -147,7 +147,8 @@ body:has(.category-gallery[open]) main { min-height: 0; padding: 0; justify-cont
   }
   .brand { min-height: 44px; }
   .header-nav { gap: clamp(12px, 4vw, 24px); }
-  .header-nav button, .language-trigger { min-height: 44px; min-width: 44px; font-size: 11px; color: #55554e; }
+  .header-nav button, .language-trigger { min-height: 44px; min-width: 44px; }
+  .header-nav button, .language-trigger, .feed-nav a { font-size: 11px; color: #55554e; letter-spacing: .12em; text-transform: uppercase; }
   footer { padding-top: 2px; }
   main { position: relative; }
   body:not(.categories-open) main { grid-template-rows: minmax(0, 1fr) auto; padding-bottom: clamp(8px, 3svh, 28px); }
@@ -255,7 +256,8 @@ body:has(.category-gallery[open]) main { min-height: 0; padding: 0; justify-cont
     isolation: isolate;
   }
   .scroll-stage .artwork { z-index: 1; pointer-events: none; opacity: 1; }
-  .scroll-stage .bloom-layer { position: absolute; z-index: 0; }
+  .bloom-layer { display: none; }
+  .mobile-feed { width: 100%; }
   .feed-nav {
     position: sticky;
     top: var(--header-height);
@@ -270,7 +272,7 @@ body:has(.category-gallery[open]) main { min-height: 0; padding: 0; justify-cont
     background: white;
     border-bottom: 1px solid var(--divider-color);
   }
-  .feed-nav a { padding-block: 14px; color: inherit; text-decoration: none; font-size: clamp(11px, 3.2vw, 18px); letter-spacing: -.035em; }
+  .feed-nav a { padding-block: 14px; text-decoration: none; }
   .feed-nav [aria-current] { font-weight: 700; }
   .mobile-feed section { scroll-margin-top: calc(var(--header-height) + 46px); padding: 18px 0 32px; }
   .mobile-feed p { margin: 0 0 24px; font-size: 15px; line-height: 1.55; }

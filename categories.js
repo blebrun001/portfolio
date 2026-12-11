@@ -261,10 +261,15 @@
     sections.forEach((section, i) => {
       if (section.getBoundingClientRect().top <= edge) current = i;
     });
+    const activeLink = navigation.children[current];
+    if (activeLink.hasAttribute('aria-current')) return;
     Array.from(navigation.children).forEach((link, i) => {
       if (i === current) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
+    const linkBounds = activeLink.getBoundingClientRect();
+    const navBounds = navigation.getBoundingClientRect();
+    navigation.scrollLeft += Math.min(0, linkBounds.left - navBounds.left) + Math.max(0, linkBounds.right - navBounds.right);
   }
   function syncFeed() {
     if (mobile.matches) {

@@ -12,9 +12,13 @@
   ];
   const gallery = document.querySelector('#category-gallery');
   const image = gallery.querySelector('figure img');
+  const details = gallery.querySelector('details');
   const previous = gallery.querySelector('.carousel-previous');
   const next = gallery.querySelector('.carousel-next');
   const caption = gallery.querySelector('figcaption');
+  const mobileGallery = document.createElement('div');
+  mobileGallery.className = 'mobile-category-gallery';
+  gallery.append(mobileGallery);
   let categoryImages = [];
   let index = 0;
   let opener = null;
@@ -24,12 +28,32 @@
   let restoringFocus = false;
   let closedByPointer = false;
 
+  function makeFigure(item) {
+    const figure = document.createElement('figure');
+    const picture = document.createElement('img');
+    const description = document.createElement('figcaption');
+    const translated = window.portfolioCaptions?.[i18n.lang]?.[images.indexOf(item)];
+    picture.width = item.width;
+    picture.height = item.height;
+    picture.src = item.src;
+    picture.alt = translated || item.alt;
+    picture.loading = 'lazy';
+    description.textContent = translated || (images.indexOf(item) >= 41 && i18n.lang === 'en' ? `Visual identity for scientific software and projects — view ${images.indexOf(item) - 40}.` : item.caption || item.alt);
+    figure.append(picture, description);
+    return figure;
+  }
+
+  function renderMobileGallery() {
+    mobileGallery.replaceChildren(...categoryImages.map(makeFigure));
+  }
+
   function showImage() {
     const item = categoryImages[index];
     const translated = window.portfolioCaptions?.[i18n.lang]?.[images.indexOf(item)];
     image.alt = translated || item.alt;
     image.src = item.src;
     caption.textContent = translated || (images.indexOf(item) >= 41 && i18n.lang === 'en' ? `Visual identity for scientific software and projects — view ${images.indexOf(item) - 40}.` : item.caption || item.alt);
+    gallery.querySelector('.gallery-position').textContent = `${index + 1} / ${categoryImages.length}`;
     previous.hidden = next.hidden = categoryImages.length < 2;
   }
 
@@ -40,14 +64,26 @@
 
   previous.addEventListener('click', () => moveImage(-1));
   next.addEventListener('click', () => moveImage(1));
-  let touchStartX = null;
-  gallery.addEventListener('touchstart', event => { touchStartX = event.touches[0].clientX; }, { passive: true });
-  gallery.addEventListener('touchend', event => {
-    if (touchStartX === null) return;
-    const distance = event.changedTouches[0].clientX - touchStartX;
-    touchStartX = null;
-    if (Math.abs(distance) >= 50) moveImage(distance < 0 ? 1 : -1);
+  gallery.querySelector('.gallery-close').addEventListener('click', () => {
+    closedByPointer = true;
+    gallery.close();
+  });
+  const slide = gallery.querySelector('figure');
+  let touchStart = null;
+  slide.addEventListener('touchstart', event => {
+    touchStart = event.touches.length === 1 ? event.touches[0] : null;
   }, { passive: true });
+  slide.addEventListener('touchcancel', () => { touchStart = null; });
+  slide.addEventListener('touchend', event => {
+    if (!touchStart) return;
+    const dx = event.changedTouches[0].clientX - touchStart.clientX;
+    const dy = event.changedTouches[0].clientY - touchStart.clientY;
+    touchStart = null;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (event.cancelable) event.preventDefault();
+      moveImage(dx < 0 ? 1 : -1);
+    }
+  }, { passive: false });
 
   image.addEventListener('click', event => {
     const midpoint = window.innerWidth / 2;
@@ -75,7 +111,8 @@
     moveImage(event.key === 'ArrowLeft' ? -1 : 1);
   });
   document.addEventListener('click', event => {
-    if (gallery.open && event.target !== opener && !opener.contains(event.target) && !event.target.closest('.category-carousel')) {
+    if (matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 1024px)').matches) return;
+    if (gallery.open && event.target !== opener && !opener.contains(event.target) && !event.target.closest('.category-carousel, .gallery-heading, .mobile-category-gallery')) {
       closedByPointer = true;
       gallery.close();
     }
@@ -147,7 +184,11 @@
     toggle.className = 'category-toggle';
     const label = document.createElement('span');
     label.textContent = i18n.t('labels')[categoryIndex];
-    document.addEventListener('languagechange', () => { label.textContent = i18n.t('labels')[categoryIndex]; if (opener === toggle) { gallery.setAttribute('aria-label', `${label.textContent} — ${i18n.t('gallery')}`); showImage(); } if (!preview.hidden && preview.dataset.slug === slug) showPreview(slug); });
+    document.addEventListener('languagechange', () => { label.textContent = i18n.t('labels')[categoryIndex]; if (opener === toggle) { updateDetails(); gallery.setAttribute('aria-label', `${label.textContent} — ${i18n.t('gallery')}`); showImage(); renderMobileGallery(); } if (!preview.hidden && preview.dataset.slug === slug) showPreview(slug); });
+    function updateDetails() {
+      details.querySelector('summary').textContent = label.textContent;
+      details.querySelector('p').textContent = i18n.t('descriptions')[categoryIndex];
+    }
     toggle.append(label);
     toggle.setAttribute('aria-haspopup', 'dialog');
     toggle.setAttribute('aria-controls', gallery.id);
@@ -159,7 +200,7 @@
       if (event.pointerType !== 'touch') schedulePreviewHide();
     });
     toggle.addEventListener('focus', () => {
-      if (!restoringFocus) requestPreview(toggle, slug);
+      if (!restoringFocus && toggle.matches(':focus-visible')) requestPreview(toggle, slug);
     });
     toggle.addEventListener('blur', () => {
       toggle.classList.remove('focus-restored-by-pointer');
@@ -169,12 +210,16 @@
     toggle.addEventListener('click', () => {
       if (!items.length) return;
       opener = toggle;
+      details.open = false;
+      updateDetails();
       categoryImages = items;
       index = 0;
       gallery.setAttribute('aria-label', `${label.textContent} — ${i18n.t('gallery')}`);
       showImage();
+      renderMobileGallery();
       list.hidden = true;
       gallery.show();
+      gallery.scrollTop = 0;
       window.scrollTo(0, 0);
       gallery.focus({ preventScroll: true });
       hidePreview();
@@ -182,4 +227,60 @@
     section.append(heading);
     row.append(section);
   });
+  const mobile = matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 1024px)');
+  const feed = document.createElement('div');
+  feed.className = 'mobile-feed';
+  const navigation = document.createElement('nav');
+  navigation.className = 'feed-nav';
+  const sections = [];
+  function populateFeed() {
+    navigation.setAttribute('aria-label', i18n.t('categories'));
+    navigation.replaceChildren();
+    feed.replaceChildren(navigation);
+    sections.length = 0;
+    categories.forEach(([, slug], i) => {
+      const section = document.createElement('section');
+      section.id = 'work-' + slug;
+      const link = document.createElement('a');
+      link.textContent = i18n.t('labels')[i];
+      link.href = '#' + section.id;
+      section.setAttribute('aria-label', link.textContent);
+      const intro = document.createElement('p');
+      intro.textContent = i18n.t('descriptions')[i];
+      section.append(intro, ...images.filter(item => item.href.endsWith('/' + slug + '.html')).map(makeFigure));
+      navigation.append(link);
+      feed.append(section);
+      sections.push(section);
+    });
+    syncCategory();
+  }
+  function syncCategory() {
+    if (!feed.isConnected) return;
+    const edge = navigation.getBoundingClientRect().bottom + 2;
+    let current = 0;
+    sections.forEach((section, i) => {
+      if (section.getBoundingClientRect().top <= edge) current = i;
+    });
+    Array.from(navigation.children).forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  function syncFeed() {
+    if (mobile.matches) {
+      if (gallery.open) gallery.close();
+      list.after(feed);
+      populateFeed();
+      window.addEventListener('scroll', syncCategory, { passive: true });
+      window.addEventListener('resize', syncCategory);
+      document.addEventListener('languagechange', populateFeed);
+    } else {
+      feed.remove();
+      window.removeEventListener('scroll', syncCategory);
+      window.removeEventListener('resize', syncCategory);
+      document.removeEventListener('languagechange', populateFeed);
+    }
+  }
+  syncFeed();
+  mobile.addEventListener('change', syncFeed);
 })();

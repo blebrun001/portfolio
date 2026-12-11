@@ -6,6 +6,9 @@
   const layer = document.createElement('div');
   layer.className = 'bloom-layer';
   document.body.append(layer);
+  const step = document.querySelector('.portfolio-step');
+  const main = artwork.closest('main');
+  step.addEventListener('click', () => { if (!active) artwork.click(); });
   const blooms = [];
   let active = false;
   let lastPoint = null;
@@ -72,7 +75,8 @@
     scheduleRemoval(bloom);
   }
   document.addEventListener('click', event => {
-    if (!active) return;
+    if (!active || document.querySelector('dialog[open]') ||
+        event.target.closest('header, footer, dialog')) return;
     active = false;
     document.body.classList.remove('bloom-active');
     lastPoint = null;
@@ -82,7 +86,7 @@
     categories.hidden = false;
     document.body.classList.add('categories-open');
     categories.dispatchEvent(new Event('categories-open'));
-    if (artworkHadFocus) categories.querySelector('button')?.focus();
+    if (artworkHadFocus || document.activeElement === step) categories.querySelector('button')?.focus({ preventScroll: true });
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       categories.animate([
         { opacity: 0, transform: 'translateY(18px)' },
@@ -90,7 +94,7 @@
       ], { duration: 650, easing: 'cubic-bezier(.22, 1, .36, 1)' });
     }
     // Prevent the bust's own click handler from immediately activating the mode again.
-    if (artwork.contains(event.target)) {
+    if (artwork.contains(event.target) || step.contains(event.target)) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -103,9 +107,15 @@
     document.querySelector('.portfolio-categories').hidden = true;
     document.body.classList.remove('categories-open');
     lastPoint = null;
+    if (getComputedStyle(step).display !== 'none') {
+      const area = main.getBoundingClientRect();
+      createBloom(area.left + area.width * .23, area.top + area.height * .18);
+      createBloom(area.left + area.width * .77, area.top + area.height * .72);
+    }
   });
   window.addEventListener('pointermove', event => {
-    if (!active || event.pointerType !== 'mouse' || document.querySelector('dialog[open]')) return;
+    if (!active || document.querySelector('dialog[open]')) return;
+    if (event.pointerType === 'touch' && !main.contains(event.target)) return;
     const now = performance.now();
     if (!lastPoint) { lastPoint = { x: event.clientX, y: event.clientY }; lastTime = now; return; }
     const distance = Math.hypot(event.clientX - lastPoint.x, event.clientY - lastPoint.y);
@@ -114,4 +124,75 @@
     lastTime = now;
     createBloom(event.clientX, event.clientY);
   });
+  const mobile = matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 1024px)');
+  const hero = document.createElement('div');
+  hero.className = 'scroll-hero';
+  const stage = document.createElement('div');
+  stage.className = 'scroll-stage';
+  hero.append(stage);
+  const header = document.querySelector('.page > header');
+  const list = document.querySelector('.portfolio-categories');
+  let bloomTimer;
+  function autoBloom() {
+    const x = stage.clientWidth * (.15 + Math.random() * .7);
+    const y = stage.clientHeight * ((Math.random() < .5 ? .08 : .74) + Math.random() * .17);
+    createBloom(x, y);
+    bloomTimer = setTimeout(autoBloom, 850 + Math.random() * 750);
+  }
+  function syncScroll() {
+    const reduced = scrollY > Math.min(64, innerHeight * .08);
+    artwork.classList.toggle('is-reduced', reduced);
+    const label = reduced ? window.portfolioI18n.t('reduced') : document.querySelector('#bust').alt;
+    if (artwork.getAttribute('aria-label') !== label) artwork.setAttribute('aria-label', label);
+    const blooming = reduced && hero.getBoundingClientRect().bottom >= innerHeight &&
+      !document.hidden && !document.querySelector('dialog[open]');
+    if (blooming && !bloomTimer) autoBloom();
+    if (!blooming && bloomTimer) {
+      clearTimeout(bloomTimer);
+      bloomTimer = null;
+      blooms.slice().forEach(removeBloom);
+    }
+  }
+  function measureHeader() {
+    main.style.setProperty('--header-height', header.offsetHeight + 'px');
+    syncScroll();
+  }
+  const headerObserver = new ResizeObserver(measureHeader);
+  const dialogObserver = new MutationObserver(syncScroll);
+  function syncLayout() {
+    if (mobile.matches) {
+      active = false;
+      document.body.classList.remove('bloom-active', 'categories-open');
+      blooms.slice().forEach(removeBloom);
+      list.hidden = true;
+      artwork.before(hero);
+      stage.append(artwork, layer);
+      artwork.disabled = true;
+      headerObserver.observe(header);
+      document.querySelectorAll('dialog').forEach(dialog => dialogObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] }));
+      window.addEventListener('scroll', syncScroll, { passive: true });
+      window.addEventListener('resize', measureHeader);
+      document.addEventListener('visibilitychange', syncScroll);
+      document.addEventListener('languagechange', syncScroll);
+      measureHeader();
+    } else if (hero.isConnected) {
+      window.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('resize', measureHeader);
+      document.removeEventListener('visibilitychange', syncScroll);
+      document.removeEventListener('languagechange', syncScroll);
+      headerObserver.disconnect();
+      dialogObserver.disconnect();
+      clearTimeout(bloomTimer);
+      bloomTimer = null;
+      blooms.slice().forEach(removeBloom);
+      hero.replaceWith(artwork);
+      document.body.append(layer);
+      artwork.disabled = false;
+      artwork.classList.remove('is-reduced');
+      artwork.setAttribute('aria-label', window.portfolioI18n.t('reduce'));
+      list.hidden = true;
+    }
+  }
+  syncLayout();
+  mobile.addEventListener('change', syncLayout);
 })();

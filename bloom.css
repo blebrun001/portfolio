@@ -265,14 +265,19 @@ body:has(.category-gallery[open]) main { min-height: 0; padding: 0; justify-cont
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 5px;
+    margin-inline: -12px;
+    gap: 2px;
     min-height: 46px;
-    overflow-x: auto;
     white-space: nowrap;
     background: white;
     border-bottom: 1px solid var(--divider-color);
   }
-  .feed-nav a { padding-block: 14px; text-decoration: none; }
+  .feed-nav a {
+    padding-block: 14px;
+    font-size: min(11px, 2.85vw);
+    letter-spacing: clamp(0em, calc(.9vw - 3px), .12em);
+    text-decoration: none;
+  }
   .feed-nav [aria-current] { font-weight: 700; }
   .mobile-feed section { scroll-margin-top: calc(var(--header-height) + 46px); padding: 18px 0 32px; }
   .mobile-feed p { margin: 0 0 24px; font-size: 15px; line-height: 1.55; }

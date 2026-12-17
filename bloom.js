@@ -54,8 +54,8 @@
     link.style.setProperty('--drift-x', `${Math.cos(driftAngle) * driftDistance}px`);
     link.style.setProperty('--drift-y', `${Math.sin(driftAngle) * driftDistance}px`);
     const image = document.createElement('img');
-    image.src = item.src;
-    image.alt = window.portfolioCaptions?.[window.portfolioI18n.lang]?.[images.indexOf(item)] || item.alt;
+    image.src = item.thumbnail;
+    image.alt = window.portfolioCaptions?.[window.portfolioI18n.lang]?.[item.id] || item.alt;
     image.draggable = false;
     link.append(image);
     layer.append(link);

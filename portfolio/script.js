@@ -130,7 +130,8 @@ function getPageKey() {
 }
 
 function getInitialLanguage() {
-  const saved = localStorage.getItem("portfolio-language");
+  let saved;
+  try { saved = localStorage.getItem("portfolio-language"); } catch {}
   if (SUPPORTED_LANGUAGES.includes(saved)) return saved;
 
   const browserLanguage = navigator.language.toLowerCase();
@@ -202,9 +203,12 @@ function translatePage(language) {
   } else {
     document.querySelector(".category-work-content p").textContent =
       window.portfolioCategoryDescriptions[language][getPageKey()];
-    if (getPageKey() !== "infographics" || language === "en") {
-      document.querySelectorAll(".image-caption").forEach((caption, index) => {
-        if (page.captions?.[index]) caption.textContent = page.captions[index];
+    {
+      document.querySelectorAll(".image-caption").forEach((caption) => {
+        const id = caption.closest("figure")?.querySelector("img")?.dataset.imageId;
+        const item = window.portfolioBloomImages?.find(image => image.id === id);
+        const translated = window.portfolioCaptions?.[language]?.[id];
+        if (translated || item?.caption) caption.textContent = translated || item.caption;
       });
     }
   }
@@ -236,7 +240,7 @@ function setupLanguageSelector() {
   select.value = currentLanguage;
   select.addEventListener("change", () => {
     currentLanguage = select.value;
-    localStorage.setItem("portfolio-language", currentLanguage);
+    try { localStorage.setItem("portfolio-language", currentLanguage); } catch {}
     translatePage(currentLanguage);
   });
 
@@ -298,6 +302,8 @@ function setupMobileNavigation() {
 function observeReveal() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  if (!("IntersectionObserver" in window)) return;
+  // Keep content visible even if enhancement fails midway.
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -334,6 +340,7 @@ function setupContactForm() {
         method: "POST",
         body: new FormData(form),
         headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(30000),
       });
 
       if (!response.ok) throw new Error("Form submission failed");

@@ -32,13 +32,13 @@
     const figure = document.createElement('figure');
     const picture = document.createElement('img');
     const description = document.createElement('figcaption');
-    const translated = window.portfolioCaptions?.[i18n.lang]?.[images.indexOf(item)];
+    const translated = window.portfolioCaptions?.[i18n.lang]?.[item.id];
     picture.width = item.width;
     picture.height = item.height;
     picture.src = item.src;
     picture.alt = translated || item.alt;
     picture.loading = 'lazy';
-    description.textContent = translated || (images.indexOf(item) >= 41 && i18n.lang === 'en' ? `Visual identity for scientific software and projects — view ${images.indexOf(item) - 40}.` : item.caption || item.alt);
+    description.textContent = translated || (item.caption || item.alt);
     figure.append(picture, description);
     return figure;
   }
@@ -49,10 +49,10 @@
 
   function showImage() {
     const item = categoryImages[index];
-    const translated = window.portfolioCaptions?.[i18n.lang]?.[images.indexOf(item)];
+    const translated = window.portfolioCaptions?.[i18n.lang]?.[item.id];
     image.alt = translated || item.alt;
     image.src = item.src;
-    caption.textContent = translated || (images.indexOf(item) >= 41 && i18n.lang === 'en' ? `Visual identity for scientific software and projects — view ${images.indexOf(item) - 40}.` : item.caption || item.alt);
+    caption.textContent = translated || (item.caption || item.alt);
     gallery.querySelector('.gallery-position').textContent = `${index + 1} / ${categoryImages.length}`;
     previous.hidden = next.hidden = categoryImages.length < 2;
   }
